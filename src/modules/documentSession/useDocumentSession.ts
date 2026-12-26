@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { normalizeWorkspacePath } from '@/modules/workspacePath';
+import { normalizeWorkspacePath, workspacePathsEqual } from '@/modules/workspacePath';
 
 export interface DocumentReference {
   name: string;
@@ -360,7 +360,7 @@ export default function useDocumentSession(
 
   const removeRecentDocument = async (path: string) => {
     await enqueueRecentDocumentsMutation((documents) =>
-      documents.filter((document) => document.path !== path),
+      documents.filter((document) => !workspacePathsEqual(document.path, path)),
     );
   };
 

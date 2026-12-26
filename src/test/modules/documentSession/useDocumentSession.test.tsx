@@ -368,6 +368,38 @@ describe('Document Session', () => {
     expect(result.current.recentDocuments[0]?.path).toBe(extendedPath);
   });
 
+  it('removes the same Recent Document through its extended Windows path', async () => {
+    const path = 'C:\\Notes\\Plan.md';
+    const deps = dependencies(async () => [{ path, name: 'Plan.md', modified: new Date() }]);
+    const { result } = renderHook(() => useDocumentSession(deps));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.removeRecentDocument('\\\\?\\C:\\notes\\plan.md');
+    });
+
+    expect(result.current.recentDocuments).toEqual([]);
+    expect(deps.recentDocuments.save).toHaveBeenCalledWith([]);
+    expect(result.current.currentDocumentPath).toBe(path);
+  });
+
+  it('retains both Unix documents that differ only in case', async () => {
+    const path = '/notes/Plan.md';
+    const deps = dependencies(async () => [{ path, name: 'Plan.md', modified: new Date() }]);
+    const { result } = renderHook(() => useDocumentSession(deps));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    await act(async () => {
+      await result.current.openDocument('/notes/plan.md');
+    });
+    expect(result.current.recentDocuments.map((doc) => doc.path)).toEqual(['/notes/plan.md', path]);
+
+    await act(async () => {
+      await result.current.removeRecentDocument(path);
+    });
+    expect(result.current.recentDocuments.map((doc) => doc.path)).toEqual(['/notes/plan.md']);
+  });
+
   it('keeps a successful open successful when Recent persistence fails', async () => {
     const deps = dependencies(async () => []);
     vi.mocked(deps.storage.read).mockResolvedValue('# Existing\n');
